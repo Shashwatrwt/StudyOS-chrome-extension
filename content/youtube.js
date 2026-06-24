@@ -62,7 +62,6 @@ chrome.storage.local.get('focusSettings', function(result) {
   // Default to true if not set
   isFocusModeEnabled = result.focusSettings?.youtubeEnabled !== false;
   applyFocusMode();
-  console.log(`✅ YouTube Focus Mode loaded: ${isFocusModeEnabled ? 'ENABLED' : 'DISABLED'}`);
 });
 
 // ===== STEP 7: Listen for messages from popup =====
@@ -71,7 +70,6 @@ chrome.runtime.onMessage.addListener(function(request, sender, sendResponse) {
   if (request.action === 'updateFocusMode') {
     isFocusModeEnabled = request.enabled;
     applyFocusMode();
-    console.log(`🔄 YouTube Focus Mode toggled: ${isFocusModeEnabled ? 'ENABLED' : 'DISABLED'}`);
   }
 });
 
@@ -82,7 +80,6 @@ chrome.storage.onChanged.addListener(function(changes, areaName) {
     const newSettings = changes.focusSettings.newValue || {};
     isFocusModeEnabled = newSettings.youtubeEnabled !== false;
     applyFocusMode();
-    console.log(`📡 YouTube Focus Mode synced: ${isFocusModeEnabled ? 'ENABLED' : 'DISABLED'}`);
   }
 });
 
@@ -98,11 +95,19 @@ const observerConfig = {
   characterData: false
 };
 
+let focusApplyScheduled = false;
+const scheduleApplyFocus = function() {
+  if (focusApplyScheduled) return;
+  focusApplyScheduled = true;
+  setTimeout(() => {
+    try { applyFocusMode(); } catch (e) { /* swallow errors to avoid console spam */ }
+    focusApplyScheduled = false;
+  }, 250);
+};
+
 const mutationObserver = new MutationObserver(function(mutations) {
-  applyFocusMode();
+  scheduleApplyFocus();
 });
 
 mutationObserver.observe(document.body, observerConfig);
-
-console.log('✅ YouTube Focus Mode script initialized');
 

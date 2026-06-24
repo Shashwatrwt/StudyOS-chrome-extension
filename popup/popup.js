@@ -33,7 +33,6 @@ function getRemainingSeconds(state) {
 function renderPomodoroState(state) {
   const remainingSeconds = getRemainingSeconds(state);
   const timerLabel = document.getElementById('pomodoro-timer');
-  const modeLabel = document.getElementById('pomodoro-mode');
   const statusLabel = document.getElementById('pomodoro-status');
   const sessionsLabel = document.getElementById('pomodoro-sessions');
   const startButton = document.getElementById('pomodoro-start');
@@ -41,9 +40,6 @@ function renderPomodoroState(state) {
 
   if (timerLabel) {
     timerLabel.textContent = formatTime(remainingSeconds);
-  }
-  if (modeLabel) {
-    modeLabel.textContent = state.mode === 'break' ? 'Break' : 'Work';
   }
   if (statusLabel) {
     statusLabel.textContent = state.isRunning ? 'Running' : 'Paused';
@@ -60,6 +56,7 @@ function renderPomodoroState(state) {
 }
 
 function savePomodoroState(updates) {
+
   pomodoroState = normalizePomodoroState({ ...pomodoroState, ...updates });
   chrome.storage.local.set({ pomodoroState });
   renderPomodoroState(pomodoroState);
@@ -77,39 +74,21 @@ function loadPomodoroState() {
 }
 
 function startPomodoro() {
-  if (pomodoroState.isRunning) {
-    return;
-  }
-
-  const remainingSeconds = getRemainingSeconds(pomodoroState);
-  const target = Date.now() + remainingSeconds * 1000;
-
-  savePomodoroState({
-    isRunning: true,
-    target
+  // Ask the background service worker to start the timer.
+  chrome.runtime.sendMessage({ action: 'startPomodoro' }, function(resp) {
+    // UI will update via storage.onChanged listener
   });
 }
 
 function pausePomodoro() {
-  if (!pomodoroState.isRunning) {
-    return;
-  }
-
-  const remainingSeconds = getRemainingSeconds(pomodoroState);
-  savePomodoroState({
-    isRunning: false,
-    timeLeft: remainingSeconds,
-    target: null
+  chrome.runtime.sendMessage({ action: 'pausePomodoro' }, function(resp) {
+    // UI will update via storage.onChanged listener
   });
 }
 
 function resetPomodoro() {
-  savePomodoroState({
-    isRunning: false,
-    mode: 'work',
-    timeLeft: WORK_SECONDS,
-    target: null,
-    sessionsCompleted: 0
+  chrome.runtime.sendMessage({ action: 'resetPomodoro' }, function(resp) {
+    // UI will update via storage.onChanged listener
   });
 }
 
@@ -128,6 +107,14 @@ function startDisplayLoop() {
   }, 1000);
 }
 
+// Clean up when popup unloads to be deterministic in dev tools
+window.addEventListener('unload', function() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+});
+
 function setupPomodoroControls() {
   const startButton = document.getElementById('pomodoro-start');
   const pauseButton = document.getElementById('pomodoro-pause');
@@ -144,13 +131,113 @@ function setupPomodoroControls() {
   }
 }
 
-function setupStorageListener() {
-  chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== 'local' || !changes.pomodoroState) {
+function renderSnippets(snippets) {
+  const container = document.getElementById('snippet-list');
+  if (!container) {
+    return;
+  }
+
+  container.innerHTML = '';
+
+  if (!Array.isArray(snippets) || snippets.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <p>📝 No snippets saved yet.</p>
+        <small>Select text on a web page, right-click, and choose "Save snippet to StudyOS".</small>
+      </div>
+    `;
+    return;
+  }
+
+  // Helper to sanitize URLs - allow only http(s)
+  function sanitizeUrl(url) {
+    try {
+      const u = new URL(url, location.href);
+      if (u.protocol === 'http:' || u.protocol === 'https:') return u.href;
+    } catch (e) {
+      return null;
+    }
+    return null;
+  }
+
+  snippets.forEach((snippet, index) => {
+    const card = document.createElement('div');
+    card.className = 'snippet-card';
+
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.className = 'button secondary snippet-delete';
+    deleteButton.textContent = 'Delete';
+    deleteButton.addEventListener('click', () => deleteSnippet(index));
+
+    const p = document.createElement('p');
+    p.textContent = snippet.text || 'No selected text';
+
+    const meta = document.createElement('div');
+    meta.className = 'snippet-meta';
+
+    const a = document.createElement('a');
+    const safeUrl = sanitizeUrl(snippet.url);
+    a.textContent = snippet.pageTitle || snippet.url || 'Open link';
+    if (safeUrl) {
+      a.href = safeUrl;
+      a.target = '_blank';
+      a.rel = 'noreferrer noopener';
+    } else {
+      a.href = '#';
+      a.addEventListener('click', (e) => e.preventDefault());
+    }
+
+    const timeSpan = document.createElement('span');
+    timeSpan.textContent = snippet.savedAt ? new Date(snippet.savedAt).toLocaleString() : '';
+
+    meta.appendChild(a);
+    meta.appendChild(timeSpan);
+
+    card.appendChild(deleteButton);
+    card.appendChild(p);
+    card.appendChild(meta);
+
+    container.appendChild(card);
+  });
+}
+
+function deleteSnippet(index) {
+  chrome.storage.local.get('snippets', function(result) {
+    const snippets = Array.isArray(result.snippets) ? result.snippets : [];
+    if (index < 0 || index >= snippets.length) {
       return;
     }
-    pomodoroState = normalizePomodoroState(changes.pomodoroState.newValue);
-    renderPomodoroState(pomodoroState);
+    snippets.splice(index, 1);
+    chrome.storage.local.set({ snippets }, function() {
+      renderSnippets(snippets);
+    });
+  });
+}
+
+
+function loadSnippets() {
+  chrome.storage.local.get('snippets', function(result) {
+    const snippets = Array.isArray(result.snippets) ? result.snippets : [];
+    renderSnippets(snippets);
+  });
+}
+
+function setupStorageListener() {
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== 'local') {
+      return;
+    }
+
+    if (changes.pomodoroState) {
+      pomodoroState = normalizePomodoroState(changes.pomodoroState.newValue);
+      renderPomodoroState(pomodoroState);
+    }
+
+    if (changes.snippets) {
+      const snippets = Array.isArray(changes.snippets.newValue) ? changes.snippets.newValue : [];
+      renderSnippets(snippets);
+    }
   });
 }
 
@@ -227,6 +314,7 @@ document.addEventListener('DOMContentLoaded', function() {
   setupPomodoroControls();
   setupStorageListener();
   loadPomodoroState();
+  loadSnippets();
   startDisplayLoop();
 });
 

@@ -28,10 +28,6 @@
         <span class="tab-icon">📝</span>
         <span class="tab-label">Snippets</span>
       </button>
-      <button class="tab-button" data-tab="analytics">
-        <span class="tab-icon">📊</span>
-        <span class="tab-label">Analytics</span>
-      </button>
     </nav>
 
     <!-- TAB CONTENT: Each tab's content area -->
@@ -47,7 +43,6 @@
             <label class="setting-label">
               <span class="setting-name">Focus Mode</span>
               <input type="checkbox" id="youtube-focus-toggle" class="toggle-switch">
-              <span class="toggle-slider"></span>
             </label>
             <small class="setting-description">Hide comments, shorts, and sidebar</small>
           </div>
@@ -71,7 +66,6 @@
             <div class="timer-header">
               <div>
                 <span class="timer-label">Pomodoro Timer</span>
-                <span class="timer-mode" id="pomodoro-mode">Work</span>
               </div>
               <span class="timer-status" id="pomodoro-status">Paused</span>
             </div>
@@ -94,26 +88,29 @@
 
       <!-- SNIPPETS TAB -->
       <section class="tab-pane" id="snippets-tab">
-        <div class="tab-placeholder">
-          <p>📝 Saved Snippets</p>
-          <small>Content coming soon...</small>
+        <div class="snippets-container">
+          <div class="snippet-header">
+            <h2>Saved Snippets</h2>
+            <small>Right-click selected text on any page to save it.</small>
+          </div>
+
+          <div id="snippet-list" class="snippet-list">
+            <div class="empty-state">
+              <p>📝 No snippets saved yet.</p>
+              <small>Select text on a web page, right-click, and choose "Save snippet to StudyOS".</small>
+            </div>
+          </div>
         </div>
       </section>
 
-      <!-- ANALYTICS TAB -->
-      <section class="tab-pane" id="analytics-tab">
-        <div class="tab-placeholder">
-          <p>📊 Study Analytics</p>
-          <small>Content coming soon...</small>
-        </div>
-      </section>
 
     </main>
 
   </div>
 
   <!-- SCRIPT: Shared utilities and popup logic -->
-  <script src="../utils/time.js"></script>
-  <script src="popup.js"></script>
+<script src="../utils/time.js"></script>
+<script src="popup.js"></script>
 </body>
 </html>
+ 

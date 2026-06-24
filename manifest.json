@@ -2,20 +2,18 @@
   "manifest_version": 3,
   "name": "StudyOS",
   "version": "1.0.0",
-  "description": "A productivity extension for focused studying with Pomodoro timer, YouTube focus mode, and study analytics",
+  "description": "A productivity extension for focused studying with Pomodoro timer and YouTube focus mode",
   
   "permissions": [
     "storage",
     "alarms",
     "contextMenus",
-    "scripting",
     "activeTab",
     "tabs"
   ],
-  
+
   "host_permissions": [
-    "https://www.youtube.com/*",
-    "https://*/*"
+    "https://www.youtube.com/*"
   ],
   
   "background": {
@@ -24,10 +22,13 @@
   
   "action": {
     "default_popup": "popup/popup.html",
-    "default_title": "StudyOS - Stay Focused",
-    "default_icons": {
-      "128": "icons/icon128.png"
-    }
+    "default_title": "StudyOS - Stay Focused"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
   },
   
   "content_scripts": [
