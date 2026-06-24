@@ -51,6 +51,11 @@ It combines YouTube Focus Mode, a Pomodoro Timer, and Snippet Saving into a sing
 ```text
 StudyOS/
 ├── manifest.json
+├── icons/
+│   ├── icon16.png
+│   ├── icon32.png
+│   ├── icon48.png
+│   └── icon128.png
 ├── background/
 │   └── service-worker.js
 ├── content/
@@ -61,11 +66,12 @@ StudyOS/
 │   ├── popup.css
 │   └── popup.js
 ├── pages/
-│   ├── snippets.html
-│   └── analytics.html
-└── utils/
-    ├── storage.js
-    └── time.js
+│   ├── analytics.html
+│   └── snippets.html
+├── utils/
+│   ├── storage.js
+│   └── time.js
+└── README.md
 ```
 
 ---
